@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATS Resume Builder</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+  <style>
+    body {
+      background: linear-gradient(to bottom right, #f7f9fc, #e2e6ea);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .badge {
+      margin: 3px;
+    }
+
+    .section {
+      margin-bottom: 15px;
+    }
+
+    .section h5 {
+      border-bottom: 1px solid #000;
+      padding-bottom: 3px;
+    }
+
+    .navbar-nav .nav-link {
+      position: relative;
+      transition: color 0.3s ease;
+    }
+
+    .navbar-nav .nav-link::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 2px;
+      left: 0;
+      bottom: 0;
+      background-color: #fff;
+      transition: width 0.3s ease;
+    }
+
+    .navbar-nav .nav-link:hover::after {
+      width: 100%;
+    }
+
+    .navbar-nav .nav-link:hover {
+      color: #e2e6ea !important;
+    }
+
+    .card {
+      background-color: #ffffff;
+      border-radius: 15px;
+      border: none;
+    }
+
+    input.form-control,
+    textarea.form-control {
+      border-radius: 8px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+      border: 1px solid #ced4da;
+    }
+
+    .btn {
+      border-radius: 30px;
+      padding: 10px 20px;
+      font-weight: 600;
+    }
+
+    #resumePreview {
+      background: white;
+    }
+
+    ul {
+      padding-left: 1.2rem;
+    }
+
+    ul li {
+      margin-bottom: 5px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg sticky-top shadow-sm"
+    style="background: linear-gradient(90deg, #007bff, #0056b3);">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-white" href="#">Career Portal</a>
+      <button class="navbar-toggler bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav">
+          <li class="nav-item">
+            <a class="nav-link active text-white px-3" href="index.html"><strong>Home</strong></a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link text-white px-3" href="guid.html"><strong>Career Guidance</strong></a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link text-white px-3" href="resume.html"><strong>Resume Builder</strong></a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Resume Form -->
+  <div class="container my-4">
+    <div class="card p-4 shadow">
+      <h2 class="text-center mb-3">ATS-Friendly Resume Builder</h2>
+      <p class="text-center text-muted">Fill in the details below and preview your simple, optimized resume</p>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <input type="text" id="fullName" class="form-control" placeholder="Full Name" />
+        </div>
+        <div class="col-md-6">
+          <input type="text" id="jobTitle" class="form-control" placeholder="Job Title" />
+        </div>
+        <div class="col-12">
+          <input type="text" id="contactInfo" class="form-control" placeholder="Email | Phone | LinkedIn" />
+        </div>
+        <div class="col-12">
+          <textarea id="experience" class="form-control" rows="3"
+            placeholder="Work Experience (use - or * for bullet points)"></textarea>
+        </div>
+        <div class="col-12">
+          <textarea id="education" class="form-control" rows="2" placeholder="Education"></textarea>
+        </div>
+        <div class="col-12">
+          <textarea id="skills" class="form-control" rows="2" placeholder="Skills (comma-separated)"></textarea>
+        </div>
+        <div class="col-12">
+          <textarea id="projects" class="form-control" rows="2"
+            placeholder="Projects (use - or * for bullet points)"></textarea>
+        </div>
+        <div class="col-12">
+          <textarea id="certifications" class="form-control" rows="2"
+            placeholder="Certifications (optional)"></textarea>
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex flex-wrap justify-content-center gap-2">
+        <button class="btn btn-warning" onclick="previewResume()">Preview Resume</button>
+        <button class="btn btn-success" onclick="downloadPDF()">Download PDF</button>
+        <button class="btn btn-secondary" onclick="window.print()">Print</button>
+      </div>
+    </div>
+
+    <div id="resumePreview" class="card shadow mt-5 p-4 d-none"></div>
+  </div>
+
+  <!-- Script -->
+  <script>
+    function formatBulletPoints(text) {
+      return '<ul>' + text
+        .split('\n')
+        .filter(line => line.trim() !== '')
+        .map(line => `<li>${line.replace(/^[-*]\s*/, '')}</li>`)
+        .join('') + '</ul>';
+    }
+
+    function generateResumeHTML() {
+      const name = document.getElementById('fullName').value.trim();
+      const title = document.getElementById('jobTitle').value.trim();
+      const contact = document.getElementById('contactInfo').value.trim();
+      const experience = document.getElementById('experience').value;
+      const education = document.getElementById('education').value;
+      const skills = document.getElementById('skills').value;
+      const projects = document.getElementById('projects').value;
+      const certs = document.getElementById('certifications').value;
+
+      if (!name || !title || !contact) {
+        alert("Please enter Full Name, Job Title, and Contact Info.");
+        return '';
+      }
+
+      const skillBadges = skills.split(',')
+        .filter(s => s.trim() !== '')
+        .map(s => `<span class="badge bg-secondary">${s.trim()}</span>`)
+        .join(' ');
+
+      return `
+        <h3 class="text-center">${name}</h3>
+        <p class="text-center fw-semibold">${title}</p>
+        <p class="text-center text-muted">${contact}</p>
+
+        <div class="section">
+          <h5>Experience</h5>
+          ${formatBulletPoints(experience)}
+        </div>
+        <div class="section">
+          <h5>Education</h5>
+          <p>${education.replace(/\n/g, '<br>')}</p>
+        </div>
+        <div class="section">
+          <h5>Skills</h5>
+          ${skillBadges}
+        </div>
+        <div class="section">
+          <h5>Projects</h5>
+          ${formatBulletPoints(projects)}
+        </div>
+        ${certs.trim() ? `
+        <div class="section">
+          <h5>Certifications</h5>
+          <p>${certs.replace(/\n/g, '<br>')}</p>
+        </div>` : ''}
+      `;
+    }
+
+    function previewResume() {
+      const resumeHTML = generateResumeHTML();
+      if (resumeHTML) {
+        const preview = document.getElementById('resumePreview');
+        preview.innerHTML = resumeHTML;
+        preview.classList.remove('d-none');
+        preview.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function downloadPDF() {
+      const resumeHTML = generateResumeHTML();
+      if (resumeHTML) {
+        const preview = document.getElementById('resumePreview');
+        preview.innerHTML = resumeHTML;
+        preview.classList.remove('d-none');
+        html2pdf().from(preview).set({ margin: 0.5, filename: 'Resume.pdf', html2canvas: { scale: 2 } }).save();
+      }
+    }
+  </script>
+</body>
+</html>
